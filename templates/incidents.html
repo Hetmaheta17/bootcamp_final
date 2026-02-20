@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incidents | Network Threat AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/soc.css">
+</head>
+
+<body>
+
+  <div id="refreshBar"></div>
+
+  <!-- NAVBAR -->
+  <nav class="soc-navbar">
+    <div class="brand"><i class="fas fa-shield-halved"></i>&nbsp;THREAT AI</div>
+    <div class="nav-right">
+      <span class="live-dot"></span>
+      <div class="nav-user-badge"><i class="fas fa-user-shield"></i>&nbsp;SOC Analyst</div>
+      <a href="/" class="nav-btn-logout"><i class="fas fa-chart-line"></i>&nbsp;Dashboard</a>
+      <a href="/logout" class="nav-btn-logout"><i class="fas fa-right-from-bracket"></i>&nbsp;Logout</a>
+    </div>
+  </nav>
+
+  <!-- SIDEBAR -->
+  <aside class="soc-sidebar">
+    <div class="sidebar-section-label">Main</div>
+    <a class="sidebar-link" href="/"><i class="fas fa-chart-line"></i>Dashboard</a>
+    <a class="sidebar-link active" href="/incidents"><i class="fas fa-triangle-exclamation"></i>Incidents</a>
+    <div class="sidebar-section-label">Filter</div>
+    <a class="sidebar-link filter-link active" href="#" data-filter="all"><i class="fas fa-list"></i>All Incidents</a>
+    <a class="sidebar-link filter-link" href="#" data-filter="Open"><i class="fas fa-circle-exclamation"
+        style="color:#ef4444"></i>Open</a>
+    <a class="sidebar-link filter-link" href="#" data-filter="Investigating"><i class="fas fa-magnifying-glass"
+        style="color:#f59e0b"></i>Investigating</a>
+    <a class="sidebar-link filter-link" href="#" data-filter="Resolved"><i class="fas fa-check-circle"
+        style="color:#10b981"></i>Resolved</a>
+    <div class="sidebar-section-label" style="margin-top:16px">Severity</div>
+    <a class="sidebar-link filter-sev active" href="#" data-sev="all"><i class="fas fa-layer-group"></i>All Severity</a>
+    <a class="sidebar-link filter-sev" href="#" data-sev="Critical"><i class="fas fa-circle"
+        style="color:#ef4444"></i>Critical</a>
+    <a class="sidebar-link filter-sev" href="#" data-sev="High"><i class="fas fa-circle"
+        style="color:#f59e0b"></i>High</a>
+    <a class="sidebar-link filter-sev" href="#" data-sev="Medium"><i class="fas fa-circle"
+        style="color:#3b82f6"></i>Medium</a>
+    <a class="sidebar-link filter-sev" href="#" data-sev="Low"><i class="fas fa-circle"
+        style="color:#10b981"></i>Low</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="soc-main">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <h2 class="page-title"><i class="fas fa-triangle-exclamation" style="color:#f59e0b"></i>&nbsp;Incident History
+        </h2>
+        <p class="page-sub">All detected network threat incidents with full AI-generated intelligence</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="text" id="searchInput" class="form-input" style="width:220px"
+          placeholder="🔍  Search incidents...">
+        <button class="btn-primary" onclick="loadIncidents()"><i class="fas fa-rotate"></i>&nbsp;Refresh</button>
+      </div>
+    </div>
+
+    <!-- Summary Bar -->
+    <div class="summary-bar" id="summaryBar">
+      <div class="summary-item"><span class="summary-label">Total</span><span class="summary-value"
+          id="sumTotal">—</span></div>
+      <div class="summary-sep"></div>
+      <div class="summary-item"><span class="summary-label">Open</span><span class="summary-value" style="color:#ef4444"
+          id="sumOpen">—</span></div>
+      <div class="summary-sep"></div>
+      <div class="summary-item"><span class="summary-label">Investigating</span><span class="summary-value"
+          style="color:#f59e0b" id="sumInvestigating">—</span></div>
+      <div class="summary-sep"></div>
+      <div class="summary-item"><span class="summary-label">Resolved</span><span class="summary-value"
+          style="color:#10b981" id="sumResolved">—</span></div>
+      <div class="summary-sep"></div>
+      <div class="summary-item"><span class="summary-label">Critical</span><span class="summary-value"
+          style="color:#ef4444" id="sumCritical">—</span></div>
+      <div class="summary-sep"></div>
+      <div class="summary-item"><span class="summary-label">Avg Risk</span><span class="summary-value"
+          style="color:#06b6d4" id="sumAvgRisk">—</span></div>
+    </div>
+
+    <!-- Incidents Table Card -->
+    <div class="soc-card" style="padding:0;overflow:hidden">
+      <div style="overflow-x:auto;max-height:calc(100vh - 340px);overflow-y:auto">
+        <table class="soc-table" id="incidentTable">
+          <thead>
+            <tr>
+              <th>Incident ID</th>
+              <th>Timestamp</th>
+              <th>Source IP</th>
+              <th>Destination IP</th>
+              <th>Attack Type</th>
+              <th>MITRE ID</th>
+              <th>Risk Score</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidentBody">
+            <tr>
+              <td colspan="10" class="empty-row"><span class="soc-spinner"></span>&nbsp;Loading incidents...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="paginationRow" style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+      <span style="color:#64748b;font-size:0.82rem" id="paginationInfo">Showing all results</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn-outline" id="prevBtn" onclick="prevPage()" disabled>← Prev</button>
+        <span id="pageNum" style="color:#94a3b8;font-size:0.85rem;padding:6px 10px">Page 1</span>
+        <button class="btn-outline" id="nextBtn" onclick="nextPage()">Next →</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/static/js/dashboard.js"></script>
+  <script>
+    // ─── State ───────────────────────────────────────────────────
+    let allIncidents = [];
+    let filteredRows = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 25;
+    let activeStatus = 'all';
+    let activeSeverity = 'all';
+    let searchTerm = '';
+
+    // ─── Load from API ───────────────────────────────────────────
+    async function loadIncidents() {
+      const tbody = document.getElementById('incidentBody');
+      tbody.innerHTML = '<tr><td colspan="10" class="empty-row"><span class="soc-spinner"></span>&nbsp;Loading...</td></tr>';
+      try {
+        const res = await fetch('/api/incidents?limit=500', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          allIncidents = data.data || [];
+          applyFilters();
+        }
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-row" style="color:#ef4444">Error loading incidents: ${e.message}</td></tr>`;
+      }
+    }
+
+    // ─── Summary Bar ─────────────────────────────────────────────
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/incident_stats', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status === 'ok') {
+          const stats = json.data;
+          document.getElementById('sumTotal').textContent = stats.total;
+          document.getElementById('sumOpen').textContent = stats.open;
+          document.getElementById('sumInvestigating').textContent = stats.investigating;
+          document.getElementById('sumResolved').textContent = stats.resolved;
+          document.getElementById('sumCritical').textContent = stats.critical;
+          document.getElementById('sumAvgRisk').textContent = stats.avg_risk;
+        }
+      } catch (e) {
+        console.error("Failed to load stats", e);
+        document.querySelectorAll('.summary-value').forEach(el => el.innerText = 'Err');
+      }
+    }
+
+    // ─── Filter & Search ─────────────────────────────────────────
+    function applyFilters() {
+      filteredRows = allIncidents.filter(i => {
+        const matchStatus = (activeStatus === 'all') || i.status === activeStatus;
+        const matchSev = (activeSeverity === 'all') || i.severity === activeSeverity;
+        const q = searchTerm.toLowerCase();
+        const matchSearch = !q ||
+          (i.incident_id || '').toLowerCase().includes(q) ||
+          (i.source_ip || '').toLowerCase().includes(q) ||
+          (i.attack_type || '').toLowerCase().includes(q) ||
+          (i.mitre_id || '').toLowerCase().includes(q) ||
+          (i.severity || '').toLowerCase().includes(q);
+        return matchStatus && matchSev && matchSearch;
+      });
+      currentPage = 1;
+      renderTable();
+    }
+
+    // ─── Render Table ─────────────────────────────────────────────
+    function renderTable() {
+      const tbody = document.getElementById('incidentBody');
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const page = filteredRows.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('paginationInfo').textContent =
+        `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, filteredRows.length)} of ${filteredRows.length}`;
+      document.getElementById('pageNum').textContent = `Page ${currentPage} of ${Math.ceil(filteredRows.length / PAGE_SIZE) || 1}`;
+      document.getElementById('prevBtn').disabled = currentPage === 1;
+      document.getElementById('nextBtn').disabled = start + PAGE_SIZE >= filteredRows.length;
+
+      if (!page.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="empty-row">No incidents match the current filter</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = page.map(i => {
+        const risk = i.risk_score || 0;
+        const riskClr = risk >= 75 ? '#ef4444' : risk >= 50 ? '#f59e0b' : '#3b82f6';
+        return `<tr>
+      <td><a href="/incident/${esc(i.incident_id)}" class="incident-id-link">${esc(i.incident_id)}</a></td>
+      <td class="td-muted">${fmtDt(i.timestamp)}</td>
+      <td>${ipBadge(i.source_ip)}</td>
+      <td>${ipBadge(i.destination_ip)}</td>
+      <td><span class="attack-badge">${esc(i.attack_type || '—')}</span></td>
+      <td><span class="mitre-badge">${esc(i.mitre_id || '—')}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${risk}%;background:${riskClr}"></div></div>
+          <span style="color:${riskClr};font-weight:600;font-size:0.83rem;min-width:32px">${risk.toFixed(0)}</span>
+        </div>
+      </td>
+      <td>${sevBadge(i.severity)}</td>
+      <td>${statusBadge(i.status)}</td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:nowrap">
+          <a href="/incident/${esc(i.incident_id)}" class="action-btn action-view" title="View Details">
+            <i class="fas fa-eye"></i>
+          </a>
+          <a href="/report/${esc(i.incident_id)}/pdf" class="action-btn action-pdf" title="Download PDF">
+            <i class="fas fa-file-pdf"></i>
+          </a>
+          <button onclick="quickStatus('${esc(i.incident_id)}','Resolved')"
+                  class="action-btn action-resolve" title="Mark Resolved">
+            <i class="fas fa-check"></i>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+      }).join('');
+    }
+
+    // ─── Pagination ───────────────────────────────────────────────
+    function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+    function nextPage() { if ((currentPage - 1) * PAGE_SIZE + PAGE_SIZE < filteredRows.length) { currentPage++; renderTable(); } }
+
+    // ─── Quick Status Update ──────────────────────────────────────
+    async function quickStatus(id, status) {
+      try {
+        await fetch(`/api/incident/${encodeURIComponent(id)}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ status })
+        });
+        await loadIncidents();
+      } catch (e) { alert('Failed to update: ' + e.message); }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function ipBadge(ip) { return ip ? `<span class="ip-badge">${esc(ip)}</span>` : '<span class="td-muted">—</span>'; }
+    function fmtDt(ts) {
+      if (!ts) return '—';
+      try {
+        return new Date(ts).toLocaleString([], {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          timeZoneName: 'short'
+        }).replace(',', '');
+      } catch {
+        return ts.replace('T', ' ').substring(0, 19);
+      }
+    }
+    function sevBadge(s) {
+      const m = { Critical: 'badge-critical', High: 'badge-high', Medium: 'badge-medium', Low: 'badge-low' };
+      return `<span class="severity-badge ${m[s] || 'badge-info'}">${s || '—'}</span>`;
+    }
+    function statusBadge(s) {
+      const m = { Open: 'badge-status-open', Investigating: 'badge-status-inv', Resolved: 'badge-status-res', False_Positive: 'badge-status-fp' };
+      return `<span class="severity-badge ${m[s] || 'badge-status-open'}">${s || 'Open'}</span>`;
+    }
+
+    // ─── Filter Sidebar Links ─────────────────────────────────────
+    document.querySelectorAll('.filter-link').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        document.querySelectorAll('.filter-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        activeStatus = link.dataset.filter;
+        applyFilters();
+      });
+    });
+    document.querySelectorAll('.filter-sev').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        document.querySelectorAll('.filter-sev').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        activeSeverity = link.dataset.sev;
+        applyFilters();
+      });
+    });
+    document.getElementById('searchInput').addEventListener('input', function () {
+      searchTerm = this.value;
+      applyFilters();
+    });
+
+    // ─── Init ─────────────────────────────────────────────────────
+    loadIncidents();
+    loadStats();
+    setInterval(loadIncidents, 10000);
+    setInterval(loadStats, 10000);
+  </script>
+
+  <style>
+    /* Incidents-specific styles */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .page-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .page-sub {
+      color: #64748b;
+      font-size: 0.83rem;
+      margin-top: 4px;
+    }
+
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      background: #111827;
+      border: 1px solid #1f2d45;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 18px;
+    }
+
+    .summary-label {
+      color: #64748b;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .summary-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-sep {
+      width: 1px;
+      background: #1f2d45;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .incident-id-link {
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: #06b6d4;
+      text-decoration: none;
+    }
+
+    .incident-id-link:hover {
+      color: #22d3ee;
+      text-decoration: underline;
+    }
+
+    .td-muted {
+      color: #64748b;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .attack-badge {
+      background: rgba(139, 92, 246, 0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .mitre-badge {
+      color: #06b6d4;
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .mini-bar {
+      width: 60px;
+      height: 6px;
+      background: #1f2d45;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid #1f2d45;
+      background: none;
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .action-view {
+      color: #60a5fa;
+    }
+
+    .action-view:hover {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: #3b82f6;
+    }
+
+    .action-pdf {
+      color: #34d399;
+    }
+
+    .action-pdf:hover {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+    }
+
+    .action-resolve {
+      color: #94a3b8;
+    }
+
+    .action-resolve:hover {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: #10b981;
+    }
+
+    .badge-status-open {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .badge-status-inv {
+      background: rgba(245, 158, 11, 0.1);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .badge-status-res {
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .badge-status-fp {
+      background: rgba(100, 116, 139, 0.1);
+      color: #94a3b8;
+      border-color: rgba(100, 116, 139, 0.25);
+    }
+  </style>
+</body>
+
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Threat Intelligence </title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/soc.css">
+</head>
+
+<body>
+
+  <!-- Refresh Progress Bar -->
+  <div id="refreshBar"></div>
+
+  <!-- ═══ NAVBAR ═══ -->
+  <nav class="soc-navbar">
+    <div class="brand"><i class="fas fa-shield-halved"></i>&nbsp;ThreatGuard AI</div>
+    <span style="color:#475569;font-size:0.78rem;margin-left:8px"></span>
+    <div class="nav-right">
+      <span class="live-dot" title="System Live"></span>
+      <span style="color:#64748b;font-size:0.78rem" id="lastUpdate">connecting...</span>
+      <div class="nav-user-badge">
+        <i class="fas fa-user-shield"></i>&nbsp;{{ username }}
+      </div>
+      <a href="/api/logs/download" class="nav-btn-logout" title="Download System Logs" style="margin-right:0"><i
+          class="fas fa-file-csv"></i></a>
+      <a href="/logout" class="nav-btn-logout"><i class="fas fa-right-from-bracket"></i>&nbsp;Logout</a>
+    </div>
+  </nav>
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="soc-sidebar">
+    <div class="sidebar-section-label">Main</div>
+    <a class="sidebar-link active" href="/"><i class="fas fa-chart-line"></i>Dashboard</a>
+    <a class="sidebar-link" href="/incidents"><i class="fas fa-triangle-exclamation"></i>Incidents</a>
+
+    <div class="sidebar-section-label">Capture Control</div>
+    <div class="sidebar-stat-box" style="margin-bottom:15px;padding:10px">
+      <div style="margin-bottom:8px;display:flex;justify-content:space-around">
+        <label style="color:#cbd5e1;font-size:0.8rem;cursor:pointer"><input type="radio" name="captureMode" value="REAL"
+            checked onchange="toggleInterfaceSelect()"> Real (Admin)</label>
+        <label style="color:#cbd5e1;font-size:0.8rem;cursor:pointer"><input type="radio" name="captureMode"
+            value="SYNTHETIC" onchange="toggleInterfaceSelect()"> Simulation</label>
+      </div>
+      <select id="interfaceSelect" class="form-select"
+        style="width:100%;font-size:0.8rem;margin-bottom:8px;background:#0f172a;color:#cbd5e1;border:1px solid #334155">
+        <option value="">Auto-Detect</option>
+      </select>
+      <div style="display:flex;gap:5px">
+        <button id="startCaptureBtn" class="btn-primary" style="flex:1;font-size:0.8rem;padding:6px"><i
+            class="fas fa-play"></i> Start</button>
+        <button id="stopCaptureBtn" class="btn-outline"
+          style="flex:1;font-size:0.8rem;padding:6px;border-color:#ef4444;color:#ef4444"><i class="fas fa-stop"></i>
+          Stop</button>
+      </div>
+      <div id="captureStatus" style="font-size:0.75rem;color:#94a3b8;margin-top:6px;text-align:center"> <span
+          id="statusIndicator"></span></div>
+    </div>
+
+    <div class="sidebar-section-label">Tools</div>
+    <a class="sidebar-link" href="#" onclick="openModal('analyzeModal');return false;"><i
+        class="fas fa-magnifying-glass-chart"></i>Analyze Packet</a>
+
+    <div class="sidebar-section-label">System</div>
+    <div class="sidebar-stat-box">
+      <div class="sidebar-stat-row"><span>Packets/s</span><span id="sidebarPPS" class="stat-val-cyan">—</span></div>
+      <div class="sidebar-stat-row"><span>Queue</span><span id="sidebarQueue" class="stat-val-blue">—</span></div>
+      <div class="sidebar-stat-row"><span>Processed</span><span id="sidebarProcessed" class="stat-val-green">—</span>
+      </div>
+      <div class="sidebar-stat-row"><span>Incidents</span><span id="sidebarIncidents" class="stat-val-yellow">—</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <main class="soc-main">
+
+    <!-- ── Stat Cards ── -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4"><i
+            class="fas fa-database"></i></div>
+        <div class="stat-card-body">
+          <div class="stat-card-label">Total Packets</div>
+          <div class="stat-card-value" id="statTotalPackets" style="color:#06b6d4">—</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b"><i class="fas fa-bug"></i>
+        </div>
+        <div class="stat-card-body">
+          <div class="stat-card-label">Anomalies</div>
+          <div class="stat-card-value" id="statTotalAnomalies" style="color:#f59e0b">—</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon" style="background:rgba(239,68,68,0.12);color:#ef4444"><i
+            class="fas fa-file-shield"></i></div>
+        <div class="stat-card-body">
+          <div class="stat-card-label">Open Incidents</div>
+          <div class="stat-card-value" id="statOpenIncidents" style="color:#ef4444">—</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i
+            class="fas fa-gauge-high"></i></div>
+        <div class="stat-card-body">
+          <div class="stat-card-label">Avg Risk Score</div>
+          <div class="stat-card-value" id="statAvgRisk" style="color:#10b981">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Charts Row ── -->
+    <div class="charts-grid">
+      <!-- Attack Distribution Pie -->
+      <div class="soc-card chart-card-tall">
+        <div class="card-header"><i class="fas fa-chart-pie"></i>Attack Distribution</div>
+        <div class="chart-wrap"><canvas id="attackPieChart"></canvas></div>
+      </div>
+
+      <!-- Top Attacking IPs -->
+      <div class="soc-card chart-card-tall">
+        <div class="card-header"><i class="fas fa-crosshairs"></i>Top Attacking IPs</div>
+        <div class="chart-wrap"><canvas id="topIpsChart"></canvas></div>
+      </div>
+
+      <!-- Risk Gauge -->
+      <div class="soc-card chart-card-tall" style="text-align:center">
+        <div class="card-header" style="justify-content:center"><i class="fas fa-radiation"></i>Network Risk</div>
+        <div class="gauge-wrap"><canvas id="riskGauge"></canvas></div>
+        <div class="gauge-value-row">
+          <span id="riskGaugeValue" class="gauge-number">—</span>
+          <span class="gauge-max">/100</span>
+        </div>
+        <span id="riskGaugeLabel" class="severity-badge badge-info" style="margin-top:8px">—</span>
+      </div>
+    </div>
+
+    <!-- ── Live Packet Table ── -->
+    <div class="soc-card table-card">
+      <div class="card-header-row">
+        <div class="card-header"><span class="live-dot"></span>&nbsp;Live Packet Stream</div>
+        <span style="color:#64748b;font-size:0.78rem" id="packetCount">0 packets</span>
+      </div>
+      <div class="table-scroll-wrap">
+        <table class="soc-table" id="packetTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Source IP</th>
+              <th>Destination IP</th>
+              <th>Port</th>
+              <th>Protocol</th>
+              <th>Size</th>
+              <th>Label</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="packetTableBody">
+            <tr>
+              <td colspan="8" class="empty-row"><span class="soc-spinner"></span>&nbsp;Connecting to live stream...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Recent Incidents Table ── -->
+    <div class="soc-card table-card">
+      <div class="card-header-row">
+        <div class="card-header"><i class="fas fa-triangle-exclamation" style="color:#f59e0b"></i>Recent Incidents</div>
+        <a href="/incidents" class="btn-sm-outline">View All &rarr;</a>
+      </div>
+      <div class="table-scroll-wrap">
+        <table class="soc-table" id="incidentTable">
+          <thead>
+            <tr>
+              <th>Incident ID</th>
+              <th>Timestamp</th>
+              <th>Source IP</th>
+              <th>Attack Type</th>
+              <th>MITRE ID</th>
+              <th>Risk Score</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidentTableBody">
+            <tr>
+              <td colspan="9" class="empty-row">No incidents yet — system is monitoring...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ ANALYZE PACKET MODAL ═══ -->
+  <div class="modal-backdrop" id="analyzeModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h4><i class="fas fa-magnifying-glass-chart" style="color:#3b82f6"></i>&nbsp;Analyze Packet</h4>
+        <button class="modal-close" onclick="closeModal('analyzeModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Source IP</label>
+            <input type="text" id="srcIp" class="form-input" placeholder="e.g. 192.168.1.100">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Destination IP</label>
+            <input type="text" id="dstIp" class="form-input" placeholder="e.g. 10.0.0.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Protocol</label>
+            <select id="analyzeProtocol" class="form-select">
+              <option>TCP</option>
+              <option>UDP</option>
+              <option>ICMP</option>
+              <option>DNS</option>
+              <option>HTTP</option>
+              <option>HTTPS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">TCP Flags</label>
+            <input type="text" id="pktFlags" class="form-input" placeholder="SYN or SYN,ACK">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Source Port</label>
+            <input type="number" id="srcPort" class="form-input" value="54321" min="0" max="65535">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Destination Port</label>
+            <input type="number" id="dstPort" class="form-input" value="80" min="0" max="65535">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Packet Size (bytes)</label>
+            <input type="number" id="pktSize" class="form-input" value="512" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payload Size (bytes)</label>
+            <input type="number" id="payloadSize" class="form-input" value="0" min="0">
+          </div>
+        </div>
+        <div id="analyzeResult"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="analyzeBtn"><i class="fas fa-play"></i>&nbsp;Analyze</button>
+        <button class="btn-outline" onclick="closeModal('analyzeModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SCRIPTS ═══ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+  <script>
+    // Wire up modal
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-backdrop').forEach(el =>
+      el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); })
+    );
+    // Wire up analyze button
+    document.getElementById('analyzeBtn').addEventListener('click', analyzePacket);
+    // Wire up traffic toggle
+    document.getElementById('trafficToggleBtn').addEventListener('click', function (e) {
+      e.preventDefault(); toggleTraffic(this);
+    });
+  </script>
+
+</body>
+
+</html>

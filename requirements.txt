@@ -1,0 +1,31 @@
+# Network Threat AI System - Requirements
+# Python 3.10+
+
+# ── Web Framework ───────────────────────────────────────────
+flask==3.0.0
+Werkzeug==3.0.1
+
+# ── Network Packet Capture ──────────────────────────────────
+scapy==2.5.0
+psutil==5.9.8
+
+# ── Data Science & ML ───────────────────────────────────────
+pandas==2.2.2
+numpy==2.1.2
+scikit-learn==1.5.1
+
+# ── Explainable AI ──────────────────────────────────────────
+shap>=0.45.0
+
+# ── Database ────────────────────────────────────────────────
+# SQLite - built-in with Python (no extra package needed)
+
+# ── PDF Generation ──────────────────────────────────────────
+reportlab==4.0.7
+
+# ── LLM Integration ─────────────────────────────────────────
+openai==1.6.1
+
+# ── Utilities ───────────────────────────────────────────────
+python-dotenv==1.0.0
+requests==2.31.0
