@@ -1,0 +1,44 @@
+# ══════════════════════════════════════════════════════════════════
+# Network Threat AI System - Environment Configuration
+# Copy this file:   cp .env.example .env
+# Then edit .env with your own values.
+# NEVER commit .env to version control (it's in .gitignore).
+# ══════════════════════════════════════════════════════════════════
+
+# ── Flask Web Server ─────────────────────────────────────────────
+FLASK_SECRET_KEY=change-this-to-a-random-secret-key-abcdef123456
+FLASK_DEBUG=false
+PORT=8000
+
+# ── Dashboard Login Credentials ──────────────────────────────────
+SOC_USERNAME=admin
+SOC_PASSWORD=SOCadmin123!
+
+# ── REST API Key ─────────────────────────────────────────────────
+API_KEY=your-api-key-for-remote-access
+
+# ── OpenAI LLM Integration ───────────────────────────────────────
+# For Ollama (local models):
+#   - Leave OPENAI_API_KEY empty (Ollama doesn't require API key)
+#   - OPENAI_API_BASE=http://localhost:11434/v1
+#   - LLM_MODEL=llama3.1:8b (or your model name)
+# For OpenAI GPT:
+#   - Set OPENAI_API_KEY to your OpenAI API key
+#   - Leave OPENAI_API_BASE empty
+#   - LLM_MODEL=gpt-3.5-turbo
+OPENAI_API_KEY=
+OPENAI_API_BASE=http://localhost:11434/v1
+LLM_MODEL=llama3.1:8b
+
+# ── PACKET CAPTURE MODE ──────────────────────────────────────────
+# CAPTURE_MODE options:
+#   REAL      = Capture LIVE network traffic (requires sudo/admin)
+#   SYNTHETIC = Generate demo traffic (no privileges needed)
+CAPTURE_MODE=REAL
+
+# Network Interface (for REAL mode):
+# Linux:   ip link show   → eth0, ens33, wlan0, wlp2s0
+# Mac:     ifconfig       → en0, en1
+# Windows: ipconfig /all  → Wi-Fi, Ethernet
+# Leave empty for AUTO-DETECTION
+CAPTURE_INTERFACE=

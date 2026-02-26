@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Threat AI | Login</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e17; --card: #111827; --border: #1f2d45;
+      --blue: #3b82f6; --cyan: #06b6d4; --red: #ef4444;
+      --text: #e2e8f0; --muted: #64748b; --sub: #94a3b8;
+    }
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      /* subtle animated grid background */
+      background-image:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .wrapper {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+    }
+    /* ── Brand ── */
+    .brand {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .brand-shield {
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, #1d4ed8, #0891b2);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: 0 0 40px rgba(59,130,246,0.3);
+      font-size: 28px; color: white;
+    }
+    .brand-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 2px;
+    }
+    .brand-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .card-sub {
+      color: var(--muted);
+      font-size: 0.83rem;
+      margin-bottom: 28px;
+    }
+    /* ── Alert ── */
+    .alert {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 8px;
+      padding: 11px 14px;
+      color: #fca5a5;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    /* ── Form ── */
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      color: var(--sub);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      background: #0d1929;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 11px 14px 11px 38px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+    input::placeholder { color: var(--muted); }
+    /* ── Toggle Password ── */
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+    .toggle-pw:hover { color: var(--sub); }
+    /* ── Submit Button ── */
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-login:hover { opacity: 0.92; }
+    .btn-login:active { transform: scale(0.99); }
+    /* ── Default creds hint ── */
+    .hint {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .hint code {
+      background: #0d1929;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--cyan);
+      font-size: 0.78rem;
+    }
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    /* ── Loading spinner on submit ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- Brand -->
+  <div class="brand">
+    <div class="brand-shield"><i class="fas fa-shield-halved"></i></div>
+    <div class="brand-title">THREAT AI</div>
+    <div class="brand-sub">Network Threat Intelligence Platform</div>
+  </div>
+
+  <!-- Card -->
+  <div class="card">
+    <div class="card-title">SOC Analyst Login</div>
+    <div class="card-sub">Enter your credentials to access the dashboard</div>
+
+    {% if error %}
+    <div class="alert">
+      <i class="fas fa-triangle-exclamation"></i>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" id="loginForm">
+      <div class="form-group">
+        <label for="username"><i class="fas fa-user"></i> &nbsp;Username</label>
+        <div class="input-wrap">
+          <span class="input-icon"><i class="fas fa-user"></i></span>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            placeholder="Enter username"
+            autocomplete="username"
+            maxlength="50"
+            required
+            autofocus
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password"><i class="fas fa-lock"></i> &nbsp;Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"><i class="fas fa-lock"></i></span>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            maxlength="100"
+            required
+          >
+          <button type="button" class="toggle-pw" onclick="togglePassword()" title="Show/hide password">
+            <i class="fas fa-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login" id="submitBtn">
+        <span class="spinner" id="spinner"></span>
+        <i class="fas fa-sign-in-alt" id="loginIcon"></i>
+        <span id="btnText">Sign In to Dashboard</span>
+      </button>
+    </form>
+
+    <div class="hint">
+      Default credentials: <code>admin</code> / <code>SOCadmin123!</code>
+    </div>
+  </div>
+
+  <div class="footer">
+    Network Threat AI &nbsp;•&nbsp; Agentic Security Intelligence &nbsp;•&nbsp; v1.0
+  </div>
+</div>
+
+<script>
+  function togglePassword() {
+    const pw = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (pw.type === 'password') {
+      pw.type = 'text';
+      icon.className = 'fas fa-eye-slash';
+    } else {
+      pw.type = 'password';
+      icon.className = 'fas fa-eye';
+    }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    const spinner = document.getElementById('spinner');
+    const icon = document.getElementById('loginIcon');
+    const text = document.getElementById('btnText');
+    spinner.style.display = 'block';
+    icon.style.display = 'none';
+    text.textContent = 'Authenticating...';
+    btn.disabled = true;
+  });
+</script>
+</body>
+</html>

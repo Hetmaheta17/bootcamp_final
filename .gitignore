@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# Environment variables (NEVER commit API keys)
+.env
+.env.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# ML Models (regenerated on first run)
+models/
+*.pkl
+*.joblib
+
+# Generated Reports
+reports/
+*.pdf
+
+# Logs
+*.log
+logs/
+
+# Uploads
+uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Distribution
+dist/
+build/
+*.egg-info/

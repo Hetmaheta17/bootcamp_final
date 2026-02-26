@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ incident.incident_id }} | Network Threat Intelligence </title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="/static/css/soc.css">
+</head>
+
+<body>
+
+  <div id="refreshBar"></div>
+
+  <!-- NAVBAR -->
+  <nav class="soc-navbar">
+    <div class="brand"><i class="fas fa-shield-halved"></i>&nbsp;Network Threat Intelligence </div>
+    <div class="nav-right">
+      <div class="nav-user-badge"><i class="fas fa-user-shield"></i>&nbsp;SOC Analyst</div>
+      <a href="/" class="nav-btn-logout"><i class="fas fa-chart-line"></i>&nbsp;Dashboard</a>
+      <a href="/incidents" class="nav-btn-logout"><i class="fas fa-list"></i>&nbsp;Incidents</a>
+      <a href="/report/{{ incident.incident_id }}/pdf" class="nav-btn-pdf">
+        <i class="fas fa-file-pdf"></i>&nbsp;Download PDF
+      </a>
+      <a href="/logout" class="nav-btn-logout"><i class="fas fa-right-from-bracket"></i>&nbsp;Logout</a>
+    </div>
+  </nav>
+
+  <!-- SIDEBAR -->
+  <aside class="soc-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a class="sidebar-link" href="/"><i class="fas fa-chart-line"></i>Dashboard</a>
+    <a class="sidebar-link" href="/incidents"><i class="fas fa-triangle-exclamation"></i>All Incidents</a>
+    <div class="sidebar-section-label" style="margin-top:16px">This Incident</div>
+    <a class="sidebar-link" href="#section-overview" onclick="scrollTo('section-overview')"><i
+        class="fas fa-circle-info"></i>Overview</a>
+    <a class="sidebar-link" href="#section-network" onclick="scrollTo('section-network')"><i
+        class="fas fa-network-wired"></i>Network</a>
+    <a class="sidebar-link" href="#section-xai" onclick="scrollTo('section-xai')"><i class="fas fa-brain"></i>XAI
+      Analysis</a>
+    <a class="sidebar-link" href="#section-mitre" onclick="scrollTo('section-mitre')"><i
+        class="fas fa-crosshairs"></i>MITRE ATT&CK</a>
+    <a class="sidebar-link" href="#section-mitigation" onclick="scrollTo('section-mitigation')"><i
+        class="fas fa-shield"></i>Mitigation</a>
+    <a class="sidebar-link" href="#section-impact" onclick="scrollTo('section-impact')"><i
+        class="fas fa-building"></i>Business Impact</a>
+    <div class="sidebar-section-label" style="margin-top:16px">Actions</div>
+    <a class="sidebar-link" href="#" onclick="updateStatus('Investigating');return false;"><i
+        class="fas fa-magnifying-glass" style="color:#f59e0b"></i>Investigating</a>
+    <a class="sidebar-link" href="#" onclick="updateStatus('Resolved');return false;"><i class="fas fa-check-circle"
+        style="color:#10b981"></i>Mark Resolved</a>
+    <a class="sidebar-link" href="#" onclick="updateStatus('False_Positive');return false;"><i class="fas fa-ban"
+        style="color:#64748b"></i>False Positive</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="soc-main">
+
+    {% set sev = incident.severity or 'Medium' %}
+    {% set risk = incident.risk_score or 0 %}
+    {% set sev_color = {'Critical':'#ef4444','High':'#f59e0b','Medium':'#3b82f6','Low':'#10b981','Info':'#6b7280'}[sev]
+    or '#3b82f6' %}
+
+    <!-- ── Incident Header Banner ── -->
+    <div class="incident-banner" style="border-left:4px solid {{ sev_color }}">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+          <span class="incident-id-mono">{{ incident.incident_id }}</span>
+          <span class="severity-badge badge-{{ sev.lower() }}">{{ sev }}</span>
+          {% set st = incident.status or 'Open' %}
+          <span
+            class="severity-badge {{ 'badge-status-open' if st=='Open' else 'badge-status-inv' if st=='Investigating' else 'badge-status-res' }}">{{
+            st }}</span>
+          <span class="attack-type-pill">{{ incident.attack_type or 'Unknown' }}</span>
+        </div>
+        <div style="color:#94a3b8;font-size:0.85rem">
+          <i class="fas fa-clock" style="color:#64748b"></i>&nbsp;
+          {{ (incident.timestamp or '')[:19] }}
+          &nbsp;·&nbsp;
+          <i class="fas fa-user-shield" style="color:#64748b"></i>&nbsp;
+          Detected by Agentic AI Pipeline
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="risk-score-big" style="color:{{ sev_color }}">{{ '%g'|format(risk|round(1)) }}</div>
+        <div style="color:#64748b;font-size:0.78rem">Risk Score / 100</div>
+      </div>
+    </div>
+
+    <!-- ── Two Column Layout ── -->
+    <div class="detail-two-col">
+
+      <!-- LEFT COLUMN -->
+      <div class="detail-col">
+
+        <!-- Section: Overview -->
+        <div class="detail-section" id="section-overview">
+          <h6><i class="fas fa-circle-info"></i>Incident Overview</h6>
+          <div class="kv-table">
+            <div class="kv-row"><span class="kv-key">Incident ID</span><span class="kv-val kv-mono">{{
+                incident.incident_id }}</span></div>
+            <div class="kv-row"><span class="kv-key">Timestamp</span><span class="kv-val">{{ (incident.timestamp or
+                '')[:19] }}</span></div>
+            <div class="kv-row"><span class="kv-key">Attack Type</span><span class="kv-val"><span
+                  class="attack-type-pill">{{ incident.attack_type or '—' }}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Severity</span><span class="kv-val"><span
+                  class="severity-badge badge-{{ (incident.severity or 'info').lower() }}">{{ incident.severity or '—'
+                  }}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Status</span><span class="kv-val" id="currentStatus"><span
+                  class="severity-badge badge-status-{{ (incident.status or 'open').lower() }}">{{ incident.status or
+                  'Open' }}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Risk Score</span><span class="kv-val"
+                style="color:{{ sev_color }};font-weight:700;font-size:1.05rem">{{ '%g'|format(risk|round(1)) }} /
+                100</span></div>
+            <div class="kv-row"><span class="kv-key">Anomaly Score</span><span class="kv-val kv-mono">{{
+                '%.4f'|format(incident.anomaly_score or 0) }}</span></div>
+            <div class="kv-row"><span class="kv-key">Confidence</span><span class="kv-val">{{
+                '%g'|format((incident.confidence_level or 70)|round(0)) }}%</span></div>
+            <div class="kv-row"><span class="kv-key">Detection</span><span class="kv-val">{{ incident.detection_method
+                or 'ML Pipeline' }}</span></div>
+          </div>
+        </div>
+
+        <!-- Section: Network Details -->
+        <div class="detail-section" id="section-network">
+          <h6><i class="fas fa-network-wired"></i>Network Details</h6>
+          <div class="kv-table">
+            <div class="kv-row"><span class="kv-key">Source IP</span><span class="kv-val"><span class="ip-badge">{{
+                  incident.source_ip or '—' }}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Destination IP</span><span class="kv-val"><span class="ip-badge">{{
+                  incident.destination_ip or '—' }}</span></span></div>
+            <div class="kv-row"><span class="kv-key">Protocol</span><span class="kv-val proto-badge">{{
+                incident.protocol or '—' }}</span></div>
+            <div class="kv-row"><span class="kv-key">Destination Port</span><span class="kv-val kv-mono">{{
+                incident.destination_port or '—' }}</span></div>
+            <div class="kv-row"><span class="kv-key">Packet Size</span><span class="kv-val">{{ incident.packet_size or 0
+                }} bytes</span></div>
+          </div>
+
+          <!-- Geo Map -->
+          <div style="margin-top:20px;border-top:1px solid #1f2d45;padding-top:16px">
+            <div style="color:#64748b;font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">
+              <i class="fas fa-globe-asia"></i>&nbsp;Geolocation Map
+            </div>
+            <div id="map" style="height:300px;width:100%;border-radius:8px;z-index:1"></div>
+            <div style="display:flex;gap:16px;margin-top:8px;font-size:0.8rem">
+              <span style="color:#ef4444"><i class="fas fa-location-dot"></i>&nbsp;Attacker ({{ geo_data.source.country
+                if geo_data.source else 'Unknown' }})</span>
+              <span style="color:#3b82f6"><i class="fas fa-location-dot"></i>&nbsp;Target ({{ geo_data.dest.country if
+                geo_data.dest else 'Unknown' }})</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: MITRE ATT&CK -->
+        <div class="detail-section" id="section-mitre">
+          <h6><i class="fas fa-crosshairs"></i>MITRE ATT&CK Mapping</h6>
+          <div class="mitre-card">
+            <div class="mitre-id">{{ incident.mitre_id or 'N/A' }}</div>
+            <div class="mitre-body">
+              <div class="mitre-name">{{ incident.mitre_name or '—' }}</div>
+              <div class="mitre-tactic"><i class="fas fa-tag"></i>&nbsp;Tactic: {{ incident.mitre_tactic or '—' }}</div>
+              {% if incident.mitre_url %}
+              <a href="{{ incident.mitre_url }}" target="_blank" rel="noopener" class="mitre-link">
+                View on MITRE ATT&CK &rarr;
+              </a>
+              {% endif %}
+            </div>
+          </div>
+          {% if incident.mitre_detection %}
+          <div class="detection-hint">
+            <i class="fas fa-lightbulb"></i>&nbsp;<strong>Detection:</strong> {{ incident.mitre_detection }}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Section: IOC Indicators -->
+        <div class="detail-section">
+          <h6><i class="fas fa-fingerprint"></i>Indicators of Compromise</h6>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            {% set iocs = incident.ioc_indicators or [] %}
+            {% if iocs %}
+            {% for ioc in iocs %}
+            <span class="ioc-badge">{{ ioc }}</span>
+            {% endfor %}
+            {% else %}
+            <span style="color:#64748b;font-size:0.85rem">No IOCs recorded</span>
+            {% endif %}
+          </div>
+        </div>
+
+      </div><!-- /LEFT COLUMN -->
+
+      <!-- RIGHT COLUMN -->
+      <div class="detail-col">
+
+        <!-- Section: Executive Summary -->
+        <div class="detail-section">
+          <h6><i class="fas fa-file-lines"></i>Executive Summary</h6>
+          <p class="prose-text">{{ incident.executive_summary or incident.llm_narrative or 'No summary available.' }}
+          </p>
+        </div>
+
+        <!-- Section: XAI Explanation -->
+        <div class="detail-section" id="section-xai">
+          <h6><i class="fas fa-brain"></i>Explainable AI (XAI) Analysis</h6>
+          {% set xai = incident.xai_explanation or {} %}
+
+          {% if xai.top_features %}
+          <div style="margin-bottom:14px">
+            <div style="color:#64748b;font-size:0.73rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">
+              Top Detection Features</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              {% for f in xai.top_features %}
+              <span class="feature-tag">{{ f }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if xai.impact %}
+          <div
+            style="background:#0d1929;border:1px solid #1f2d45;border-radius:8px;padding:12px 14px;margin-bottom:16px">
+            <div style="color:#64748b;font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">
+              Impact Analysis</div>
+            <p style="color:#94a3b8;font-size:0.87rem;line-height:1.6;margin:0">{{ xai.impact }}</p>
+          </div>
+          {% endif %}
+
+          <!-- Feature Importance Bars -->
+          {% set impacts = xai.feature_impacts or [] %}
+          {% if impacts %}
+          <div style="color:#64748b;font-size:0.73rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">
+            Feature Importance</div>
+          {% for fi in impacts[:6] %}
+          <div class="xai-row">
+            <div class="xai-label" title="{{ fi.description or fi.feature }}">{{ fi.feature }}</div>
+            <div class="xai-bar-track">
+              <div
+                class="xai-bar-fill {{ 'xai-pos' if (fi.direction=='elevated' or fi.importance > 0) else 'xai-neg' }}"
+                style="width:{{ [((fi.impact_magnitude or 0)*100)|round, 100]|min }}%"></div>
+            </div>
+            <div class="xai-val">{{ '%.4f'|format(fi.importance or 0) }}</div>
+            <div class="xai-dir {{ 'dir-up' if fi.direction=='elevated' else 'dir-down' }}">
+              <i class="fas {{ 'fa-arrow-up' if fi.direction=='elevated' else 'fa-arrow-down' }}"></i>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <p style="color:#64748b;font-size:0.85rem">Feature importance data not available.</p>
+          {% endif %}
+
+          <!-- Method used -->
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid #1f2d45;color:#475569;font-size:0.75rem">
+            <i class="fas fa-info-circle"></i>&nbsp;Explanation method: {{ xai.method or 'Gradient/RuleBased' }}
+          </div>
+        </div>
+
+        <!-- Section: Risk Score Breakdown -->
+        <div class="detail-section">
+          <h6><i class="fas fa-gauge-high"></i>Risk Score Justification</h6>
+          <p class="prose-text" style="margin-bottom:14px">{{ incident.risk_justification or 'Risk score calculated from
+            anomaly detection confidence, traffic volume, and attack category severity.' }}</p>
+
+          <!-- Visual Risk Breakdown -->
+          <div class="risk-breakdown-grid">
+            <div class="risk-component">
+              <div class="rc-label">Anomaly Score</div>
+              <div class="rc-bar-track">
+                <div class="rc-bar-fill rc-blue" style="width:{{ [(incident.anomaly_score or 0)*100, 100]|min }}%">
+                </div>
+              </div>
+              <div class="rc-val">40% weight</div>
+            </div>
+            <div class="risk-component">
+              <div class="rc-label">Attack Severity</div>
+              <div class="rc-bar-track">
+                <div class="rc-bar-fill rc-purple" style="width:{{ risk }}%"></div>
+              </div>
+              <div class="rc-val">30% weight</div>
+            </div>
+            <div class="risk-component">
+              <div class="rc-label">Traffic Volume</div>
+              <div class="rc-bar-track">
+                <div class="rc-bar-fill rc-cyan" style="width:{{ risk*0.7 }}%"></div>
+              </div>
+              <div class="rc-val">30% weight</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /RIGHT COLUMN -->
+    </div><!-- /two col -->
+
+    <!-- ── Full-Width: Mitigation Steps ── -->
+    <div class="detail-section" id="section-mitigation">
+      <h6><i class="fas fa-shield-halved"></i>Recommended Mitigation Steps</h6>
+      {% set steps = incident.mitigation_steps or [] %}
+      {% if steps %}
+      <div class="mitigation-list">
+        {% for step in steps %}
+        <div class="mitigation-item">
+          <div class="mitigation-num">{{ loop.index }}</div>
+          <div class="mitigation-text">{{ step }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="prose-text">No mitigation steps recorded.</p>
+      {% endif %}
+    </div>
+
+    <!-- ── Full-Width: Business Impact ── -->
+    <div class="detail-section" id="section-impact">
+      <h6><i class="fas fa-building"></i>Business Impact Assessment</h6>
+      <p class="prose-text">{{ incident.business_impact or 'No business impact assessment available.' }}</p>
+      <div
+        style="margin-top:12px;padding:12px 16px;background:#0d1929;border:1px solid #1f2d45;border-radius:8px;display:inline-flex;align-items:center;gap:10px">
+        <i class="fas fa-exclamation-circle" style="color:#f59e0b"></i>
+        <span style="color:#94a3b8;font-size:0.85rem">
+          Recommended Response: <strong style="color:#e2e8f0">{{ incident.recommended_response or 'investigate' | title
+            }}</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- ── Action Buttons ── -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+      <button onclick="updateStatus('Investigating')" class="btn-primary"><i
+          class="fas fa-magnifying-glass"></i>&nbsp;Mark Investigating</button>
+      <button onclick="updateStatus('Resolved')" class="btn-success"><i class="fas fa-check"></i>&nbsp;Mark
+        Resolved</button>
+      <button onclick="updateStatus('False_Positive')" class="btn-outline"><i class="fas fa-ban"></i>&nbsp;False
+        Positive</button>
+      <a href="/report/{{ incident.incident_id }}/pdf" class="btn-pdf"><i class="fas fa-file-pdf"></i>&nbsp;Download PDF
+        Report</a>
+      <a href="/incidents" class="btn-outline"><i class="fas fa-arrow-left"></i>&nbsp;Back to Incidents</a>
+    </div>
+
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const srcGeo = {{ geo_data.source | tojson | safe
+    }};
+    const dstGeo = {{ geo_data.dest | tojson | safe }};
+
+    // Default view
+    const map = L.map('map').setView([20, 0], 2);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    const bounds = [];
+
+    // Red Icon for Source
+    const redIcon = new L.Icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    });
+
+    // Blue Icon for Dest
+    const blueIcon = new L.Icon({
+      iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+      iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    });
+
+    if (srcGeo && srcGeo.lat) {
+      L.marker([srcGeo.lat, srcGeo.lon], { icon: redIcon }).addTo(map)
+        .bindPopup(`<b>Attacker (Source)</b><br>${srcGeo.city}, ${srcGeo.country}<br>IP: {{ incident.source_ip }}`);
+      bounds.push([srcGeo.lat, srcGeo.lon]);
+    }
+
+    if (dstGeo && dstGeo.lat) {
+      L.marker([dstGeo.lat, dstGeo.lon], { icon: blueIcon }).addTo(map)
+        .bindPopup(`<b>Target (Dest)</b><br>${dstGeo.city}, ${dstGeo.country}<br>IP: {{ incident.destination_ip }}`);
+      bounds.push([dstGeo.lat, dstGeo.lon]);
+    }
+
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 10 });
+      if (bounds.length === 2) {
+        L.polyline(bounds, { color: '#ef4444', weight: 2, opacity: 0.6, dashArray: '5, 10' }).addTo(map);
+      }
+    }
+});
+  </script>
+
+  <script>
+    async function updateStatus(status) {
+      try {
+        const res = await fetch('/api/incident/{{ incident.incident_id }}/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          alert('Failed to update status');
+        }
+      } catch (e) { alert('Error: ' + e.message); }
+    }
+
+    function scrollTo(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  </script>
+
+  <style>
+    /* ── Incident Detail Specific Styles ── */
+    .incident-banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      background: #111827;
+      border: 1px solid #1f2d45;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+
+    .incident-id-mono {
+      font-family: monospace;
+      font-size: 1rem;
+      color: #06b6d4;
+      font-weight: 700;
+    }
+
+    .attack-type-pill {
+      background: rgba(139, 92, 246, 0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(139, 92, 246, 0.25);
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .risk-score-big {
+      font-size: 2.8rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .detail-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .detail-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .detail-section {
+      background: #111827;
+      border: 1px solid #1f2d45;
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .detail-section h6 {
+      color: #64748b;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kv-table {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(31, 45, 69, 0.5);
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+    }
+
+    .kv-key {
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+
+    .kv-val {
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      text-align: right;
+    }
+
+    .kv-mono {
+      font-family: monospace;
+      color: #06b6d4;
+    }
+
+    .prose-text {
+      color: #94a3b8;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .mitre-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: #0d1929;
+      border: 1px solid #1f2d45;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .mitre-id {
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #f59e0b;
+      flex-shrink: 0;
+    }
+
+    .mitre-name {
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+
+    .mitre-tactic {
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+
+    .mitre-link {
+      color: #06b6d4;
+      font-size: 0.8rem;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 6px;
+    }
+
+    .mitre-link:hover {
+      text-decoration: underline;
+    }
+
+    .detection-hint {
+      background: rgba(6, 182, 212, 0.05);
+      border: 1px solid rgba(6, 182, 212, 0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      color: #94a3b8;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+
+    .ioc-badge {
+      background: #0d1929;
+      border: 1px solid #1f2d45;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #06b6d4;
+    }
+
+    .feature-tag {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
+
+    /* XAI Bars */
+    .xai-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .xai-label {
+      width: 160px;
+      font-family: monospace;
+      font-size: 0.77rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+
+    .xai-bar-track {
+      flex-grow: 1;
+      height: 8px;
+      background: #1f2d45;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .xai-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+
+    .xai-pos {
+      background: linear-gradient(90deg, #ef4444, #f87171);
+    }
+
+    .xai-neg {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .xai-val {
+      width: 52px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #64748b;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .xai-dir {
+      width: 16px;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .dir-up {
+      color: #ef4444;
+    }
+
+    .dir-down {
+      color: #10b981;
+    }
+
+    /* Risk Breakdown */
+    .risk-breakdown-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .risk-component {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rc-label {
+      width: 120px;
+      color: #64748b;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .rc-bar-track {
+      flex-grow: 1;
+      height: 8px;
+      background: #1f2d45;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .rc-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s;
+    }
+
+    .rc-blue {
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    }
+
+    .rc-purple {
+      background: linear-gradient(90deg, #8b5cf6, #a78bfa);
+    }
+
+    .rc-cyan {
+      background: linear-gradient(90deg, #06b6d4, #22d3ee);
+    }
+
+    .rc-val {
+      width: 70px;
+      font-size: 0.73rem;
+      color: #64748b;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* Mitigation */
+    .mitigation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mitigation-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: #0d1929;
+      border: 1px solid #1f2d45;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .mitigation-num {
+      width: 26px;
+      height: 26px;
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .mitigation-text {
+      color: #94a3b8;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    /* Status badges */
+    .badge-status-open {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    .badge-status-inv {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .badge-status-res {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    /* Buttons */
+    .btn-success {
+      padding: 8px 18px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .btn-success:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-pdf {
+      padding: 8px 18px;
+      background: rgba(34, 197, 94, 0.1);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .btn-pdf:hover {
+      background: rgba(34, 197, 94, 0.2);
+    }
+
+    .proto-badge {
+      font-weight: 700;
+      color: #06b6d4;
+    }
+
+    .nav-btn-pdf {
+      padding: 6px 14px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .nav-btn-pdf:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    @media (max-width: 900px) {
+      .detail-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+</body>
+
+</html>
